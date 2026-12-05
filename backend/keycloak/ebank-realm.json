@@ -1,5 +1,6 @@
 {
   "realm": "ebank",
+  "loginTheme": "ebank",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,

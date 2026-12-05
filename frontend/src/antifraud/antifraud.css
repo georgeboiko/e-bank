@@ -1,0 +1,100 @@
+.fraud-workspace .fraud-nav {
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.fraud-workspace .fraud-nav a {
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  color: var(--text);
+  padding: .5rem .85rem;
+  text-decoration: none;
+}
+
+.fraud-workspace .fraud-nav a[aria-current="page"] {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.fraud-workspace .badge[data-state="CLOSED"], .fraud-workspace .badge[data-state="APPROVED"] {
+  background: var(--done-surface);
+  color: var(--done);
+}
+
+.fraud-workspace .badge[data-state="OPEN"], .fraud-workspace .badge[data-state="IN_PROGRESS"],
+.fraud-workspace .badge[data-state="REVIEW_REQUIRED"], .fraud-workspace .badge[data-state="TRIGGERED"] {
+  background: var(--pending-surface);
+  color: var(--pending);
+}
+
+.fraud-workspace .badge[data-state="REJECTED"] {
+  background: var(--failed-surface);
+  color: var(--failed);
+}
+
+.fraud-workspace .fraud-identifier, .fraud-workspace .fraud-comment {
+  overflow-wrap: anywhere;
+}
+
+.fraud-workspace small.fraud-identifier { display: block; }
+.fraud-workspace .fraud-comment { white-space: pre-wrap; }
+.fraud-workspace .fraud-rule > summary { cursor: pointer; }
+.fraud-workspace .fraud-rule > :not(summary) { margin-top: 1rem; }
+
+.fraud-workspace .fraud-checkbox {
+  align-items: center;
+  display: flex;
+  gap: .55rem;
+  grid-column: 1 / -1;
+}
+
+.fraud-workspace .fraud-details {
+  color: var(--muted);
+  max-inline-size: 30rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.fraud-workspace .fraud-metrics {
+  display: grid;
+  gap: .75rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin: 0;
+}
+
+.fraud-workspace .fraud-metrics dt { color: var(--muted); font-size: .9rem; }
+.fraud-workspace .fraud-metrics dd { font-size: 1.75rem; font-weight: 650; margin: 0; }
+.fraud-workspace .fraud-bars { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
+.fraud-workspace .fraud-bar-label { display: flex; gap: .5rem; justify-content: space-between; }
+.fraud-workspace .fraud-bar-track { background: var(--line); border-radius: .3rem; height: .4rem; overflow: hidden; }
+.fraud-workspace .fraud-bar-track > div { background: var(--focus); height: 100%; }
+
+.fraud-workspace .fraud-graph-scroll {
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  overflow: auto;
+}
+
+.fraud-workspace .fraud-graph { display: block; min-width: 39rem; width: 100%; }
+.fraud-workspace .fraud-graph line { stroke: var(--muted); stroke-opacity: .62; stroke-width: 1.35; }
+.fraud-workspace .fraud-graph line[data-kind="ATTEMPTED_TRANSFER_TO"] { stroke: var(--focus); stroke-width: 2; }
+.fraud-workspace .fraud-arrow { fill: var(--muted); }
+.fraud-workspace .fraud-graph g[role="button"] { cursor: pointer; }
+.fraud-workspace .fraud-graph circle { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.fraud-workspace .fraud-graph g[data-kind="BANK_ACCOUNT"] circle { stroke: var(--focus); }
+.fraud-workspace .fraud-graph g[aria-pressed="true"] circle { fill: var(--yellow); stroke: var(--focus); }
+.fraud-workspace .fraud-graph text { fill: var(--text); font-size: 12px; }
+.fraud-workspace .fraud-vertex-select { max-width: 100%; min-width: 0; width: min(100%, 22rem); }
+
+.fraud-workspace .fraud-text-button {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+}
