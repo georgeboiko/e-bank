@@ -1,0 +1,17 @@
+.client-panel-link {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.client-payment-form {
+  max-width: 34rem;
+}
+
+.client-short-field {
+  max-width: 16rem;
+}
+
+.client-progress {
+  width: 100%;
+  accent-color: var(--focus);
+}

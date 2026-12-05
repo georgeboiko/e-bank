@@ -5,6 +5,10 @@ const redirectUrl = new URL(
   import.meta.env.VITE_KEYCLOAK_REDIRECT_URI || "/auth/callback",
   homeUrl,
 );
+const returnPathKey = "ebank.auth.returnPath";
+
+export type AppRole = "ADMIN" | "ANALYST" | "CLIENT";
+export type Session = { roles: AppRole[]; subject: string };
 
 const keycloak = new Keycloak({
   url: import.meta.env.VITE_KEYCLOAK_URL || "http://localhost:8088/auth",
@@ -12,7 +16,24 @@ const keycloak = new Keycloak({
   clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || "ebank-web",
 });
 
-export async function initializeSession(): Promise<"signed-out" | "client" | "other-role"> {
+function saveReturnPath() {
+  if (window.location.pathname === redirectUrl.pathname) return;
+  const { pathname, search, hash } = window.location;
+  window.sessionStorage.setItem(returnPathKey, pathname + search + hash);
+}
+
+function restoreReturnPath() {
+  const saved = window.sessionStorage.getItem(returnPathKey);
+  window.sessionStorage.removeItem(returnPathKey);
+  const url = new URL(saved || "/", homeUrl);
+  const path = url.origin === homeUrl.origin && url.pathname !== redirectUrl.pathname
+    ? url.pathname + url.search + url.hash
+    : "/";
+  window.history.replaceState(window.history.state, "", path);
+}
+
+export async function initializeSession(): Promise<Session | null> {
+  saveReturnPath();
   const signedIn = await keycloak.init({
     onLoad: "check-sso",
     pkceMethod: "S256",
@@ -21,23 +42,33 @@ export async function initializeSession(): Promise<"signed-out" | "client" | "ot
   });
 
   if (window.location.pathname === redirectUrl.pathname) {
-    window.history.replaceState(window.history.state, "", homeUrl.pathname);
+    restoreReturnPath();
   }
   if (!signedIn) {
-    return "signed-out";
+    return null;
   }
 
-  // Money returns a bank-wide list for ADMIN, including users who also have CLIENT.
-  return keycloak.hasRealmRole("CLIENT") && !keycloak.hasRealmRole("ADMIN")
-    ? "client"
-    : "other-role";
+  const subject = currentSubject();
+  if (!subject) throw new SessionExpiredError();
+  const roles: AppRole[] = [];
+  if (keycloak.hasRealmRole("ADMIN")) roles.push("ADMIN");
+  if (keycloak.hasRealmRole("ANALYST")) roles.push("ANALYST");
+  // Money returns a bank-wide list if the token also has the ADMIN role.
+  if (!roles.includes("ADMIN") && keycloak.hasRealmRole("CLIENT")) roles.push("CLIENT");
+  return { roles, subject };
+}
+
+export function currentSubject(): string | undefined {
+  return keycloak.subject;
 }
 
 export function signIn(): Promise<void> {
+  saveReturnPath();
   return keycloak.login({ redirectUri: redirectUrl.href });
 }
 
 export function signOut(): Promise<void> {
+  window.sessionStorage.removeItem(returnPathKey);
   return keycloak.logout({ redirectUri: homeUrl.href });
 }
 
