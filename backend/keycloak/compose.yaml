@@ -43,6 +43,7 @@ services:
       - "127.0.0.1:8083:8080"
     volumes:
       - ./ebank-realm.json:/opt/keycloak/data/import/ebank-realm.json:ro
+      - ./themes/ebank:/opt/keycloak/themes/ebank:ro
 
 volumes:
   keycloak_data:
