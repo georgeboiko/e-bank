@@ -1,0 +1,14 @@
+BEGIN;
+
+INSERT INTO transfer_limits (daily_limit, monthly_limit)
+VALUES (100000.00, 1000000.00)
+ON CONFLICT (id) DO NOTHING;
+
+LOCK TABLE account IN SHARE ROW EXCLUSIVE MODE;
+
+INSERT INTO account (type)
+SELECT 'TECHNICAL'
+WHERE NOT EXISTS (SELECT 1 FROM account WHERE type = 'TECHNICAL')
+RETURNING id AS technical_account_id;
+
+COMMIT;
