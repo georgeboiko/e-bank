@@ -8,6 +8,7 @@ import (
 )
 
 var (
+	ErrTopupInvalidAmount   = errors.New("payment provider rejected the topup amount")
 	ErrTopupNoPayment       = errors.New("external payment has not been registered")
 	ErrTopupInvalidState    = errors.New("topup state does not accept the provider decision")
 	ErrTopupNotFound        = errors.New("topup not found")
