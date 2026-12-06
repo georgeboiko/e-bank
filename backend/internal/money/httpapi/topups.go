@@ -92,6 +92,9 @@ func topupPathID(w http.ResponseWriter, r *http.Request) (int32, bool) {
 
 func writeTopupError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, models.ErrTopupInvalidAmount):
+		httpserver.WriteProblem(w, http.StatusBadRequest, "VALIDATION_ERROR", "Некорректная сумма",
+			"ЮKassa отклонила сумму пополнения. Укажите другую сумму.")
 	case errors.Is(err, models.ErrInvalidTransfer):
 		httpserver.WriteProblem(w, http.StatusBadRequest, "VALIDATION_ERROR", "Некорректный запрос", "Недопустимые параметры пополнения.")
 	case errors.Is(err, models.ErrAccountNotFound):

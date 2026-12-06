@@ -20,6 +20,8 @@ const (
 	requestTimeout = 5 * time.Second
 )
 
+var ErrInvalidPaymentAmount = errors.New("YooKassa rejected the payment amount")
+
 type Client struct {
 	endpoint, shopID, secret, returnURL string
 	http                                *http.Client
@@ -94,6 +96,16 @@ func (c *Client) request(ctx context.Context, method, path, key string, body io.
 		return Payment{}, fmt.Errorf("request YooKassa: %w", err)
 	}
 	defer resp.Body.Close()
+	if method == http.MethodPost && resp.StatusCode == http.StatusBadRequest {
+		var problem struct {
+			Code      string `json:"code"`
+			Parameter string `json:"parameter"`
+		}
+		if err := json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&problem); err == nil &&
+			problem.Code == "invalid_request" && (problem.Parameter == "amount" || problem.Parameter == "amount.value") {
+			return Payment{}, ErrInvalidPaymentAmount
+		}
+	}
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		return Payment{}, fmt.Errorf("YooKassa returned HTTP %d", resp.StatusCode)
 	}
