@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { Notice, PageTitle, Pagination, useQuery } from "../ui";
-import { amountLabel, antifraudPath, readFields, timeLabel } from "./types";
+import { amountLabel, antifraudPath, isoDate, readFields, timeLabel } from "./types";
 
 type NodeType = "USER" | "BANK_ACCOUNT" | "DEVICE" | "IP_ADDRESS";
 type EdgeType = "OWNS" | "USES_DEVICE" | "LOGGED_IN_FROM" | "USED_FROM" | "ATTEMPTED_TRANSFER_TO";
@@ -59,8 +59,9 @@ function diagramLabel(node: GraphNode) {
 }
 
 function dateInput(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return "";
+  const iso = isoDate(value);
+  if (!iso) return "";
+  const date = new Date(iso);
   return new Date(date.valueOf() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
@@ -91,6 +92,10 @@ function GraphFilters({ query, onSearch }: { query: URLSearchParams; onSearch: (
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = readFields(event.currentTarget);
+    if (!fields) {
+      setFormError("Проверь даты периода.");
+      return;
+    }
     if (Boolean(fields.from) !== Boolean(fields.to)) {
       setFormError("Укажи начало и конец периода вместе.");
       return;

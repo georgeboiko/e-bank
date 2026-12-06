@@ -121,6 +121,9 @@ func parseHistoryTime(query url.Values, name string) (*time.Time, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s должен быть датой и временем в формате RFC 3339", name)
 	}
+	if year := at.UTC().Year(); year < 0 || year > 9999 {
+		return nil, fmt.Errorf("%s должен иметь четырёхзначный год в UTC", name)
+	}
 	return &at, nil
 }
 

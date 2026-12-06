@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"regexp"
 
 	"e-bank/backend/internal/antifraud/models"
@@ -81,6 +82,9 @@ func parseRuleParameter(name string, raw json.RawMessage) (decimal.Decimal, erro
 	}
 	value, err := decimal.NewFromString(string(raw))
 	if err != nil || value.IsNegative() || value.Exponent() < -308 || value.Exponent() > 308 {
+		return decimal.Zero, invalid
+	}
+	if math.IsInf(value.InexactFloat64(), 0) {
 		return decimal.Zero, invalid
 	}
 	switch name {

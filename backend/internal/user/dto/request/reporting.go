@@ -93,6 +93,9 @@ func reportingTime(query url.Values, key string) (*time.Time, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Параметр %s должен содержать дату и время с часовым поясом.", key)
 	}
+	if year := value.UTC().Year(); year < 0 || year > 9999 {
+		return nil, fmt.Errorf("Параметр %s выходит за допустимые границы даты в UTC.", key)
+	}
 	return &value, nil
 }
 

@@ -96,11 +96,6 @@ func (r *TopupRepository) CancelPayment(ctx context.Context, topupID int32, paym
 	return topupUpdateError(err)
 }
 
-func (r *TopupRepository) CancelUnregistered(ctx context.Context, topupID int32) error {
-	_, err := r.pool.Exec(ctx, `SELECT cancel_topup($1, NULL)`, topupID)
-	return err
-}
-
 func topupUpdateError(err error) error {
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) {

@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, queryString } from "../api";
 import { Notice, PageTitle, useQuery } from "../ui";
-import { amountLabel, antifraudPath, decisions, readFields, ruleNames, timeLabel, type AutomaticDecision } from "./types";
+import { amountLabel, antifraudPath, decisions, isoDate, readFields, ruleNames, timeLabel, type AutomaticDecision } from "./types";
 
 export type AntifraudSummary = {
   from: string;
@@ -96,10 +96,10 @@ function Timeline({ period }: { period: Period }) {
 export function Analytics({ basePath }: { basePath: string }) {
   const [search] = useSearchParams();
   const [period, setPeriod] = useState(() => {
-    const from = search.get("from");
-    const to = search.get("to");
-    const start = Date.parse(from ?? "");
-    const end = Date.parse(to ?? "");
+    const from = isoDate(search.get("from") ?? "");
+    const to = isoDate(search.get("to") ?? "");
+    const start = Date.parse(from);
+    const end = Date.parse(to);
     if (from && to && start < end && end - start <= 31 * day) return { from, to, topLimit: 10 };
     return initialPeriod();
   });
@@ -112,7 +112,12 @@ export function Analytics({ basePath }: { basePath: string }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { from, to, topLimit } = readFields(event.currentTarget);
+    const fields = readFields(event.currentTarget);
+    if (!fields) {
+      setFormError("Проверь даты периода.");
+      return;
+    }
+    const { from, to, topLimit } = fields;
     if (!from || !to || from >= to || Date.parse(to) - Date.parse(from) > 31 * day) {
       setFormError("Начало должно быть раньше конца, период — до 31 суток.");
       return;

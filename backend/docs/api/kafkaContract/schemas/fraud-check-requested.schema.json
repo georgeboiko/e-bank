@@ -58,7 +58,9 @@
         "deviceId": {
           "type": ["string", "null"],
           "minLength": 1,
-          "pattern": "\\S"
+          "maxLength": 256,
+          "pattern": "\\S",
+          "description": "Device identifier encoded in at most 256 UTF-8 bytes."
         },
         "ipAddress": {
           "anyOf": [

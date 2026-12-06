@@ -110,7 +110,7 @@ function RulePanel({ rule, canConfigure }: { rule: RuleConfig; canConfigure: boo
               <label key={key} className="field">{parameterLabels[key] ?? key}
                 <input name={"parameters." + key} type={money ? "text" : "number"} inputMode={money ? "decimal" : undefined}
                   step={decimal ? "any" : undefined} min={money ? undefined : decimal && key !== "maxAmountRatio" ? 0 : 1}
-                  defaultValue={value} maxLength={money ? 20 : undefined} disabled={pending} required />
+                  defaultValue={value} disabled={pending} required />
               </label>
             );
           })}

@@ -119,9 +119,11 @@ function Ledger({ id }: { id: number }) {
   const offsetParam = Number(search.get("offset") ?? 0);
   const offset = Number.isSafeInteger(offsetParam) && offsetParam > 0 ? offsetParam : 0;
   const [filterError, setFilterError] = useState("");
-  const result = useQuery(useCallback((signal) => getLedger(id, {
-    ...dateRange(from, to), limit: pageSize, offset,
-  }, signal), [id, from, to, offset]));
+  const result = useQuery(useCallback(async (signal) => {
+    const dates = dateRange(from, to);
+    if (!dates) throw new Error("Проверь даты периода в фильтре.");
+    return getLedger(id, { ...dates, limit: pageSize, offset }, signal);
+  }, [id, from, to, offset]));
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

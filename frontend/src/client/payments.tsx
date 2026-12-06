@@ -71,23 +71,28 @@ export function PaymentPage({ kind }: { kind: PaymentKind }) {
     const id = entityId(sessionValue("payment-return"));
     return <Navigate replace to={id ? `/client/topups/${id}?fromPayment=1` : "/client/operations?type=TOPUP"} />;
   }
-  return <PaymentDraftPage key={kind} kind={kind} accountId={entityId(search.get("accountId"))} />;
+  return <PaymentDraftPage key={kind} kind={kind} accountId={search.get("accountId")} />;
 }
 
-function PaymentDraftPage({ kind, accountId }: { kind: PaymentKind; accountId?: number }) {
+function PaymentDraftPage({ kind, accountId }: { kind: PaymentKind; accountId: string | null }) {
   const accounts = useQuery(activeAccounts);
   return (
     <div className="stack">
       <PageTitle title={kind === "transfer" ? "Новый перевод" : "Пополнение через ЮKassa"} />
-      <ClientResult result={accounts}>{({ items }) => <PaymentForm kind={kind} accounts={items} accountId={accountId} />}</ClientResult>
+      <ClientResult result={accounts}>{({ items }) => (
+        <PaymentForm key={accountId ?? undefined} kind={kind} accounts={items} accountId={accountId} />
+      )}</ClientResult>
     </div>
   );
 }
 
-function PaymentForm({ kind, accounts, accountId }: { kind: PaymentKind; accounts: Account[]; accountId?: number }) {
+function PaymentForm({ kind, accounts, accountId }: { kind: PaymentKind; accounts: Account[]; accountId: string | null }) {
   const [attempt, setAttempt] = useState(() => pendingAttempt(kind));
   const savedAccount = attempt?.kind === "transfer" ? attempt.draft.fromAccountId : attempt?.draft.accountId;
-  const initialAccount = savedAccount ?? accounts.find(({ id }) => id === accountId)?.id ?? accounts[0]?.id;
+  const requestedAccount = entityId(accountId);
+  const initialAccount = savedAccount ?? (accountId === null
+    ? accounts[0]?.id
+    : accounts.find(({ id }) => id === requestedAccount)?.id);
   const [source, setSource] = useState(initialAccount ? String(initialAccount) : "");
   const [destination, setDestination] = useState(attempt?.kind === "transfer" ? String(attempt.draft.toAccountId) : "");
   const [amount, setAmount] = useState(attempt?.draft.amount ?? "");
@@ -175,6 +180,8 @@ function PaymentForm({ kind, accounts, accountId }: { kind: PaymentKind; account
     <form className="panel stack client-payment-form" onSubmit={(event) => void submit(event)}>
       {attempt && !busy && <Notice variant="info">Предыдущая попытка могла дойти до банка. Повтори запрос с теми же данными, чтобы получить результат операции.</Notice>}
       {error && <Notice variant="error">{error}</Notice>}
+      {!attempt && !source && accountId !== null && !error &&
+        <Notice variant="error">Счёт из ссылки недоступен. Выбери активный счёт.</Notice>}
       <label className="field">
         {kind === "transfer" ? "Счёт списания" : "Счёт пополнения"}
         <select value={source} onChange={(event) => setSource(event.target.value)} disabled={busy || !!attempt} required>
@@ -190,13 +197,13 @@ function PaymentForm({ kind, accounts, accountId }: { kind: PaymentKind; account
         <label className="field">
           Счёт получателя
           <input value={destination} onChange={(event) => setDestination(event.target.value)}
-            inputMode="numeric" maxLength={10} disabled={busy || !!attempt} required />
+            inputMode="numeric" disabled={busy || !!attempt} required />
         </label>
       )}
       <label className="field">
         Сумма, ₽
         <input value={amount} onChange={(event) => setAmount(event.target.value)}
-          inputMode="decimal" maxLength={20} disabled={busy || !!attempt} required />
+          inputMode="decimal" disabled={busy || !!attempt} required />
       </label>
       <div className="form-actions action-row">
         <button type="submit" className="button button-primary" disabled={busy}>

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"e-bank/backend/internal/antifraud/models"
 )
@@ -56,7 +57,7 @@ func ParseGraphQuery(values url.Values) (models.GraphQuery, error) {
 }
 
 func parseGraphRoot(kind, id string) (models.GraphNode, error) {
-	if strings.TrimSpace(id) == "" || strings.ContainsRune(id, '\x00') {
+	if !utf8.ValidString(id) || strings.TrimSpace(id) == "" || strings.ContainsRune(id, '\x00') {
 		return models.GraphNode{}, errors.New("Задайте checkId или пару rootType/rootId.")
 	}
 	switch kind {

@@ -56,14 +56,21 @@ export function AntifraudWorkspace({ basePath, canDecide, canConfigure, currentU
 function usePage<T>(path: string) {
   const [offset, setOffset] = useState(0);
   const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filterError, setFilterError] = useState("");
   const url = antifraudPath + path + queryString({ ...filters, limit: pageSize, offset });
   const result = useQuery(useCallback((signal) => api<Page<T>>(url, { signal }), [url]));
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFilters(readFields(event.currentTarget));
+    const fields = readFields(event.currentTarget);
+    if (!fields) {
+      setFilterError("Проверь даты периода.");
+      return;
+    }
+    setFilterError("");
+    setFilters(fields);
     setOffset(0);
   }
-  return { ...result, offset, setOffset, applyFilters };
+  return { ...result, offset, setOffset, applyFilters, filterError };
 }
 
 function Loadable({ loading, error, reload, children }: {
@@ -108,6 +115,7 @@ function ReviewQueue({ basePath }: { basePath: string }) {
         <label className="field">ID аналитика<input name="analystId" /></label>
         <PeriodInputs />
         <div className="form-actions"><button className="button button-secondary">Применить фильтры</button></div>
+        {result.filterError && <Notice variant="error">{result.filterError}</Notice>}
       </form>
       <Loadable {...result}>
         {result.data && (
@@ -250,6 +258,7 @@ function CheckHistory({ basePath }: { basePath: string }) {
         <label className="field">Максимум баллов<input type="number" min={0} max={100} name="maxScore" /></label>
         <PeriodInputs />
         <div className="form-actions"><button className="button button-secondary">Применить фильтры</button></div>
+        {result.filterError && <Notice variant="error">{result.filterError}</Notice>}
       </form>
       <Loadable {...result}>
         {result.data && (
@@ -392,6 +401,7 @@ function AuditTrail({ basePath, checkId, standalone }: { basePath: string; check
             <label className="field">Код действия<input name="action" /></label>
             <PeriodInputs />
             <div className="form-actions"><button className="button button-secondary">Применить фильтры</button></div>
+            {result.filterError && <Notice variant="error">{result.filterError}</Notice>}
           </form>
         )}
         <Loadable {...result}>

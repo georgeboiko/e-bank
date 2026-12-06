@@ -7,8 +7,10 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const MaxTopupAmount = 350_000
+
 var (
-	ErrTopupInvalidAmount   = errors.New("payment provider rejected the topup amount")
+	ErrTopupAmountLimit     = errors.New("topup amount exceeds the limit")
 	ErrTopupNoPayment       = errors.New("external payment has not been registered")
 	ErrTopupInvalidState    = errors.New("topup state does not accept the provider decision")
 	ErrTopupNotFound        = errors.New("topup not found")
