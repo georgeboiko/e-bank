@@ -467,25 +467,17 @@ CREATE OR REPLACE FUNCTION cancel_topup(p_transfer_id integer, p_external_paymen
 RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     current_transfer transfer%ROWTYPE;
-    registered_payment_id text;
     operation_at timestamptz;
 BEGIN
     SELECT * INTO current_transfer FROM transfer WHERE id = p_transfer_id FOR UPDATE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Пополнение % не найдено', p_transfer_id USING ERRCODE = 'P0002';
     END IF;
-    SELECT external_payment_id INTO registered_payment_id
-    FROM external_payment WHERE transfer_id = p_transfer_id;
-    IF registered_payment_id IS DISTINCT FROM p_external_payment_id THEN
-        RAISE EXCEPTION 'Внешний платёж не соответствует пополнению %', p_transfer_id USING ERRCODE = 'P3315';
-    END IF;
-    -- NULL допускает отмену пополнения до регистрации внешнего платежа.
-    IF registered_payment_id IS NULL AND NOT EXISTS (
-        SELECT 1 FROM account sender CROSS JOIN account recipient
-        WHERE sender.id = current_transfer.from_account_id AND sender.type = 'TECHNICAL'
-          AND recipient.id = current_transfer.to_account_id AND recipient.type = 'CLIENT'
+    IF NOT EXISTS (
+        SELECT 1 FROM external_payment
+        WHERE transfer_id = p_transfer_id AND external_payment_id = p_external_payment_id
     ) THEN
-        RAISE EXCEPTION 'Перевод % не является пополнением', p_transfer_id USING ERRCODE = 'P3316';
+        RAISE EXCEPTION 'Внешний платёж не соответствует пополнению %', p_transfer_id USING ERRCODE = 'P3315';
     END IF;
     IF current_transfer.state = 'CANCELLED' THEN
         RETURN;

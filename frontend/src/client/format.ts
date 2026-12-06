@@ -62,11 +62,18 @@ export function amountCents(amount: string) {
 export function dateRange(from: string, to: string) {
   function readDay(value: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+    const [year, month, day] = value.split("-").map(Number);
     const date = new Date(`${value}T00:00:00`);
-    return Number.isNaN(date.getTime()) ? undefined : date;
+    if (year < 1 || date.getFullYear() !== year || date.getMonth() + 1 !== month || date.getDate() !== day) {
+      return undefined;
+    }
+    return date;
   }
   const start = readDay(from);
   const end = readDay(to);
+  if ((from && !start) || (to && !end) || (start && end && start > end)) return null;
   end?.setDate(end.getDate() + 1);
-  return { from: start?.toISOString(), to: end?.toISOString() };
+  const upperBound = end?.toISOString();
+  if (upperBound?.startsWith("+")) return null;
+  return { from: start?.toISOString(), to: upperBound };
 }

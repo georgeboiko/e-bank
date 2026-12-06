@@ -102,13 +102,26 @@ export function amountLabel(value: string): string {
 }
 
 export function isoDate(value: string): string {
-  return value ? new Date(value).toISOString() : "";
+  const day = /^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:T(?!24:)|$)/.exec(value)?.[1];
+  if (!day) return "";
+  const calendarDate = new Date(`${day}T00:00:00Z`);
+  if (!Number.isFinite(calendarDate.valueOf()) || !calendarDate.toISOString().startsWith(day)) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.valueOf())) return "";
+  const iso = date.toISOString();
+  return /^\d{4}-/.test(iso) ? iso : "";
 }
 
-export function readFields(form: HTMLFormElement): Record<string, string> {
-  const inputs = new FormData(form);
-  return Object.fromEntries(Array.from(inputs, ([key, value]) => {
+export function readFields(form: HTMLFormElement): Record<string, string> | null {
+  const fields: Record<string, string> = {};
+  for (const [key, value] of new FormData(form)) {
     const text = String(value).trim();
-    return [key, key === "from" || key === "to" ? isoDate(text) : text];
-  }));
+    if (text && (key === "from" || key === "to")) {
+      fields[key] = isoDate(text);
+      if (!fields[key]) return null;
+    } else {
+      fields[key] = text;
+    }
+  }
+  return fields;
 }

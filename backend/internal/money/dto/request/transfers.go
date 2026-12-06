@@ -48,9 +48,13 @@ func ParseCreateTransfer(body io.Reader, keys []string) (models.CreateTransfer, 
 	if err != nil {
 		return models.CreateTransfer{}, errors.New("некорректная сумма amount")
 	}
-	if id := payload.DeviceID; id != nil &&
-		(strings.TrimSpace(*id) == "" || strings.ContainsRune(*id, '\x00')) {
-		return models.CreateTransfer{}, errors.New("deviceId должен содержать непробельный символ и не содержать нулевой байт")
+	if id := payload.DeviceID; id != nil {
+		if len(*id) > 256 {
+			return models.CreateTransfer{}, errors.New("deviceId должен занимать не более 256 байт в UTF-8")
+		}
+		if strings.TrimSpace(*id) == "" || strings.ContainsRune(*id, '\x00') {
+			return models.CreateTransfer{}, errors.New("deviceId должен содержать непробельный символ и не содержать нулевой байт")
+		}
 	}
 
 	return models.CreateTransfer{

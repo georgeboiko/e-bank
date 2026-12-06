@@ -24,12 +24,23 @@ export function Activity() {
   const [filterError, setFilterError] = useState("");
 
   const accounts = useQuery(accountOptions);
-  const result = useQuery(useCallback((signal) => getOperations({
-    accountId: entityId(accountId),
-    direction: entityId(accountId) ? direction : undefined,
-    state, type, ...dateRange(from, to), minAmount: moneyInput(minAmount), maxAmount: moneyInput(maxAmount),
-    limit: pageSize, offset,
-  }, signal), [accountId, direction, state, type, from, to, minAmount, maxAmount, offset]));
+  const result = useQuery(useCallback(async (signal) => {
+    const dates = dateRange(from, to);
+    if (!dates) throw new Error("Проверь даты периода в фильтре.");
+    const selectedAccount = entityId(accountId);
+    if (accountId && !selectedAccount) throw new Error("Проверь номер счёта в фильтре.");
+    const minimum = moneyInput(minAmount);
+    const maximum = moneyInput(maxAmount);
+    if ((minAmount && !minimum) || (maxAmount && !maximum)) {
+      throw new Error("Проверь суммы в фильтре.");
+    }
+    return getOperations({
+      accountId: selectedAccount,
+      direction: selectedAccount ? direction : undefined,
+      state, type, ...dates, minAmount: minimum, maxAmount: maximum,
+      limit: pageSize, offset,
+    }, signal);
+  }, [accountId, direction, state, type, from, to, minAmount, maxAmount, offset]));
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

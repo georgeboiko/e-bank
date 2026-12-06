@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -29,6 +28,9 @@ func NewTopupService(repository *repositories.TopupRepository, provider TopupPro
 }
 
 func (s *TopupService) Create(ctx context.Context, input models.CreateTopup) (models.Topup, bool, error) {
+	if input.Amount.GreaterThan(decimal.NewFromInt(models.MaxTopupAmount)) {
+		return models.Topup{}, false, models.ErrTopupAmountLimit
+	}
 	if s.provider == nil {
 		return models.Topup{}, false, models.ErrTopupsUnavailable
 	}
@@ -56,12 +58,6 @@ func (s *TopupService) Create(ctx context.Context, input models.CreateTopup) (mo
 		return models.Topup{}, false, models.ErrTopupRetryExpired
 	}
 	payment, err := s.provider.CreatePayment(ctx, topup.IdempotencyKey, topup.Amount)
-	if errors.Is(err, yookassa.ErrInvalidPaymentAmount) {
-		if err := s.repository.CancelUnregistered(ctx, topup.ID); err != nil {
-			return models.Topup{}, false, fmt.Errorf("cancel unregistered topup: %w", err)
-		}
-		return models.Topup{}, false, models.ErrTopupInvalidAmount
-	}
 	if err != nil {
 		return models.Topup{}, false, fmt.Errorf("create topup payment: %w", err)
 	}
