@@ -37,7 +37,7 @@ func (c *Client) GetUser(ctx context.Context, id string) (models.User, error) {
 	if user.ID != id || user.Username == "" {
 		return models.User{}, errors.New("invalid Keycloak user response")
 	}
-	return c.userWithRoles(ctx, user)
+	return c.userWithRoles(ctx, user, false)
 }
 
 func (c *Client) ListUsers(ctx context.Context, filter models.UserFilter) ([]models.User, bool, error) {
@@ -84,7 +84,7 @@ func (c *Client) ListUsers(ctx context.Context, filter models.UserFilter) ([]mod
 			skipped++
 			continue
 		}
-		mapped, err := c.userWithRoles(ctx, user)
+		mapped, err := c.userWithRoles(ctx, user, true)
 		if errors.Is(err, ErrUserNotFound) {
 			continue
 		}
@@ -121,13 +121,40 @@ func userQuery(enabled *bool) url.Values {
 	return query
 }
 
-func (c *Client) userWithRoles(ctx context.Context, user userRepresentation) (models.User, error) {
-	var mappings []struct {
-		Name string `json:"name"`
-	}
-	err := c.do(ctx, http.MethodGet, []string{"users", user.ID, "role-mappings", "realm"}, nil, nil, &mappings)
+func (c *Client) InheritedUserRoles(ctx context.Context, user models.User) ([]string, error) {
+	roles, err := c.userRoles(ctx, user.ID, true)
 	if err != nil {
-		return models.User{}, userLookupError(err)
+		return nil, err
+	}
+	return slices.DeleteFunc(roles, func(role string) bool {
+		return slices.Contains(user.Roles, role)
+	}), nil
+}
+
+func (c *Client) userWithRoles(ctx context.Context, user userRepresentation, includeInherited bool) (models.User, error) {
+	roles, err := c.userRoles(ctx, user.ID, includeInherited)
+	if err != nil {
+		return models.User{}, err
+	}
+	return models.User{
+		ID:        user.ID,
+		Username:  user.Username,
+		FirstName: user.FirstName,
+		LastName:  user.LastName,
+		Email:     user.Email,
+		Enabled:   user.Enabled,
+		Roles:     roles,
+	}, nil
+}
+
+func (c *Client) userRoles(ctx context.Context, id string, includeInherited bool) ([]string, error) {
+	path := []string{"users", id, "role-mappings", "realm"}
+	if includeInherited {
+		path = append(path, "composite")
+	}
+	var mappings []realmRoleMapping
+	if err := c.do(ctx, http.MethodGet, path, nil, nil, &mappings); err != nil {
+		return nil, userLookupError(err)
 	}
 	roles := make([]string, 0, 3)
 	for _, role := range mappings {
@@ -136,15 +163,7 @@ func (c *Client) userWithRoles(ctx context.Context, user userRepresentation) (mo
 		}
 	}
 	slices.Sort(roles)
-	return models.User{
-		ID:        user.ID,
-		Username:  user.Username,
-		FirstName: user.FirstName,
-		LastName:  user.LastName,
-		Email:     user.Email,
-		Enabled:   user.Enabled,
-		Roles:     slices.Compact(roles),
-	}, nil
+	return slices.Compact(roles), nil
 }
 
 func (u userRepresentation) isServiceAccount() bool {

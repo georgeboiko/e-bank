@@ -7,6 +7,8 @@ import { personName, roleOptions, roles, useAdminAction, usePagedQuery, usersApi
 
 const userFilters = ["q", "enabled", "role"] as const;
 
+type UserDetails = User & { inheritedRoles: User["roles"] };
+
 function UserStatus({ enabled }: { enabled: boolean }) {
   return <StateBadge tone={enabled ? "success" : "error"}>{enabled ? "Активен" : "Заблокирован"}</StateBadge>;
 }
@@ -76,7 +78,7 @@ export function UsersPage() {
 export function UserPage() {
   const { userId = "" } = useParams();
   const endpoint = usersApi + "/users/" + encodeURIComponent(userId);
-  const load = useCallback((signal: AbortSignal) => api<User>(endpoint, { signal }), [endpoint]);
+  const load = useCallback((signal: AbortSignal) => api<UserDetails>(endpoint, { signal }), [endpoint]);
   const query = useQuery(load);
   const action = useAdminAction(query.reload);
   const [confirm, setConfirm] = useState<"disable" | "sessions" | null>(null);
@@ -154,12 +156,15 @@ export function UserPage() {
             <h2>Роли</h2>
             <fieldset className="admin-checkboxes" disabled={disabled}>
               <legend className="admin-sr-only">Роли пользователя</legend>
-              {roleOptions.map((role) => (
-                <label key={role}>
-                  <input type="checkbox" name="roles" value={role} defaultChecked={user.roles.includes(role)} />
-                  {roles[role]}
-                </label>
-              ))}
+              {roleOptions.map((role) => {
+                const inherited = user.inheritedRoles?.includes(role) ?? false;
+                return (
+                  <label key={role + ":" + inherited}>
+                    <input type="checkbox" name="roles" value={role} defaultChecked={inherited || user.roles.includes(role)} disabled={inherited} />
+                    {roles[role]}{inherited && " (наследуется)"}
+                  </label>
+                );
+              })}
             </fieldset>
             <div className="form-actions">
               <button type="submit" className="button button-primary" disabled={disabled}>Сохранить роли</button>

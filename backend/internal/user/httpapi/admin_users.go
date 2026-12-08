@@ -60,7 +60,15 @@ func getUserHandler(directory *keycloak.Client) http.HandlerFunc {
 			writeUserError(w, err)
 			return
 		}
-		render.JSON(w, r, response.FromUser(user))
+		inheritedRoles, err := directory.InheritedUserRoles(r.Context(), user)
+		if err != nil {
+			writeUserError(w, err)
+			return
+		}
+		render.JSON(w, r, response.UserDetails{
+			User:           response.FromUser(user),
+			InheritedRoles: inheritedRoles,
+		})
 	}
 }
 
