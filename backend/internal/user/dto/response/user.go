@@ -12,6 +12,11 @@ type User struct {
 	Roles     []string `json:"roles"`
 }
 
+type UserDetails struct {
+	User
+	InheritedRoles []string `json:"inheritedRoles"`
+}
+
 type UserPage struct {
 	Items   []User `json:"items"`
 	Limit   int    `json:"limit"`
